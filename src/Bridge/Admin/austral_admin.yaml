@@ -4,27 +4,39 @@
 #
 #   austral_admin:
 #     modules:
-#       activity: { enabled: false }
+#       log:
+#         children:
+#           activity: { enabled: false }
+#
+# The activity log is a child of the module "log", next to the errors of log-bundle: the container is the same as the one
+# of log-bundle, so that it exists without log-bundle.
 #
 # Read only. A user reads the entries of the modules that he can list and where the rights by object hide nothing from him
-# (ActivityAccess). Roles: ROLE_ACTIVITY (list), ROLE_ACTIVITY_SHOW (page of an entry, with the values before and after: they
-# can hold personal data), ROLE_ACTIVITY_DOWNLOAD (export, without the values).
+# (ActivityAccess). Roles: ROLE_LOG (container), ROLE_LOG_ACTIVITY (list), ROLE_LOG_ACTIVITY_SHOW (page of an entry, with the
+# values before and after: they can hold personal data), ROLE_LOG_ACTIVITY_DOWNLOAD (export, without the values).
 austral_admin:
   modules:
-    activity:
-      name:                       Activity
-      picto:                      austral-picto/clock
-      pictoTile:                  warning
-      route:                      activity
-      class:                      Austral\ActivityBundle\Bridge\Admin\ActivityAdmin
-      entity_manager:             austral.entity_manager.activity
-      translate:                  female_v
+    log:
+      name:                       Log
+      picto:                      austral-picto/circle-alert
+      route:                      log
       navigation:
-        position:                 2010
-      # The rights of the entries are those of their modules (ActivityAccess), and nothing is changed here
-      objectRights:               false
-      batchActions:               false
-      downloadFormats:            [ csv, json ]
-      extendActions:
-        show:                     show
-      disabledActions:            [ create, edit, duplicate, delete, truncate, toggle, sort ]
+        position:                 2000
+      children:
+        activity:
+          name:                   Activity
+          picto:                  austral-picto/clock
+          pictoTile:              warning
+          route:                  activity
+          class:                  Austral\ActivityBundle\Bridge\Admin\ActivityAdmin
+          entity_manager:         austral.entity_manager.activity
+          translate:              female_v
+          navigation:
+            position:             10
+          # The rights of the entries are those of their modules (ActivityAccess), and nothing is changed here
+          objectRights:           false
+          batchActions:           false
+          downloadFormats:        [ csv, json ]
+          extendActions:
+            show:                 show
+          disabledActions:        [ create, edit, duplicate, delete, truncate, toggle, sort ]

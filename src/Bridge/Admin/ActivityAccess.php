@@ -31,7 +31,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * application); with an object (put in the trash by the code of the application...), by a root user only: no module tells who
  * may see this object.
  *
- * The rights of the module of the activity log itself (ROLE_ACTIVITY...) are checked by the admin.
+ * The rights of the module of the activity log itself (ROLE_LOG_ACTIVITY...) are checked by the admin.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */

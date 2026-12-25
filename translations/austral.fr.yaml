@@ -1,7 +1,10 @@
 # Traductions de activity-bundle dans l’admin (domaine austral).
 pages:
   names:
-    activity:
+    log:
+      singular:                                 Journal
+      plural:                                   Journaux
+    logActivity:
       singular:                                 Activité
       plural:                                   Journal d’activité
 

@@ -164,9 +164,9 @@ With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), th
 
 | Action | Role |
 |---|---|
-| list | `ROLE_ACTIVITY` |
-| page of an entry, with the values | `ROLE_ACTIVITY_SHOW` |
-| export | `ROLE_ACTIVITY_DOWNLOAD` |
+| list | `ROLE_LOG_ACTIVITY` |
+| page of an entry, with the values | `ROLE_LOG_ACTIVITY_SHOW` |
+| export | `ROLE_LOG_ACTIVITY_DOWNLOAD` |
 
 `php bin/console austral:admin:roles` creates these roles. Give them only to the users who may see the actions of the others. Then each user reads:
 
@@ -174,15 +174,17 @@ With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), th
 |---|---|
 | of a module | the users who can list this module |
 | of a module with the rights by object | the users who also have its role `_ALL_OBJECTS`: the others read none of its entries |
-| without module nor object (login, logout, free entry) | every user with `ROLE_ACTIVITY` |
+| without module nor object (login, logout, free entry) | every user with `ROLE_LOG_ACTIVITY` |
 | with an object and without module, or of a module that no longer exists | a root user |
 
-The page of an entry is the template `@AustralActivity/admin/activity.html.twig`, to override in `templates/bundles/AustralActivityBundle/admin/activity.html.twig`. The module is disabled in the configuration of admin-bundle:
+The page of an entry is the template `@AustralActivity/admin/activity.html.twig`, to override in `templates/bundles/AustralActivityBundle/admin/activity.html.twig`. The module is a child of the module "Logs" (`log`, `/log/activity`), next to the errors of log-bundle; without log-bundle, the activity log is its only child. It is disabled in the configuration of admin-bundle:
 
 ```yaml
 austral_admin:
   modules:
-    activity: { enabled: false }
+    log:
+      children:
+        activity: { enabled: false }
 ```
 
 ## Limits

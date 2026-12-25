@@ -27,14 +27,14 @@ final class ActivityModuleTest extends AdminWebTestCase
     $delete = $this->record(['action' => ActivityAction::Delete, 'label' => 'Other', 'module' => 'owned', 'userName' => 'Paul']);
     $this->login('root');
 
-    $this->page('/activity');
-    $this->assertPageContains("/activity/{$update}/show", "/activity/{$delete}/show", 'A &lt;i&gt;post&lt;/i&gt;', 'Jane');
+    $this->page('/log/activity');
+    $this->assertPageContains("/log/activity/{$update}/show", "/log/activity/{$delete}/show", 'A &lt;i&gt;post&lt;/i&gt;', 'Jane');
     $this->assertPageNotContains('A <i>post</i>', 'The new value');
     self::assertLessThan(strpos($this->html(), $update), strpos($this->html(), $delete), 'The last one first.');
 
     foreach ([['action' => 'update'], ['module' => 'posts'], ['search' => 'post'], ['user' => 'Jan']] as $filter)
     {
-      $this->page('/activity?'.http_build_query(['filters' => ['default' => $filter + ['action' => '', 'module' => '', 'search' => '', 'user' => '']]]));
+      $this->page('/log/activity?'.http_build_query(['filters' => ['default' => $filter + ['action' => '', 'module' => '', 'search' => '', 'user' => '']]]));
       $this->assertPageContains($update);
       $this->assertPageNotContains($delete);
     }
@@ -50,7 +50,7 @@ final class ActivityModuleTest extends AdminWebTestCase
     ]]);
     $this->login('root');
 
-    $crawler = $this->page("/activity/{$id}/show");
+    $crawler = $this->page("/log/activity/{$id}/show");
 
     $this->assertPageNotContains('A <i>post</i>', '<b>Jane</b>', 'name<u>', '<script>alert(1)', '<em>blue</em>');
     $this->assertPageContains("/posts/{$post}/edit");
@@ -75,7 +75,7 @@ final class ActivityModuleTest extends AdminWebTestCase
       'no module' => $object,
     ] as $case => $values)
     {
-      $this->page('/activity/'.$this->record($values).'/show');
+      $this->page('/log/activity/'.$this->record($values).'/show');
       self::assertStringNotContainsString('/edit"', $this->html(), $case);
     }
   }
@@ -88,7 +88,7 @@ final class ActivityModuleTest extends AdminWebTestCase
     $id = $this->record(['action' => ActivityAction::Login]);
     $this->login('root');
 
-    $this->page("/activity/{$id}/show");
+    $this->page("/log/activity/{$id}/show");
 
     $this->assertPageContains('Login', 'No user', 'No value recorded');
   }
@@ -101,7 +101,7 @@ final class ActivityModuleTest extends AdminWebTestCase
     foreach (['csv', 'json'] as $format)
     {
       ob_start();
-      $this->client->request('GET', self::ADMIN."/activity/export.{$format}");
+      $this->client->request('GET', self::ADMIN."/log/activity/export.{$format}");
       ob_end_clean();
       self::assertResponseIsSuccessful();
       $content = $this->client->getInternalResponse()->getContent();
@@ -116,7 +116,7 @@ final class ActivityModuleTest extends AdminWebTestCase
     $id = $this->record();
     $this->login('root');
 
-    foreach (["/activity/{$id}/delete", '/activity/delete-all', '/activity/batch', "/activity/{$id}/edit", '/activity/new', "/activity/{$id}/duplicate"] as $url)
+    foreach (["/log/activity/{$id}/delete", '/log/activity/delete-all', '/log/activity/batch', "/log/activity/{$id}/edit", '/log/activity/new', "/log/activity/{$id}/duplicate"] as $url)
     {
       self::assertContains($this->post($url, ['action' => 'delete', 'ids' => [$id]]), [403, 404, 405], $url);
     }

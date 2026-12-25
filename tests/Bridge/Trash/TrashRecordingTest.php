@@ -91,7 +91,7 @@ final class TrashRecordingTest extends AdminWebTestCase
     $this->login('root');
     $this->post("/posts/{$id}/delete");
 
-    $this->page('/activity/'.$this->entries()[0]['id'].'/show');
+    $this->page('/log/activity/'.$this->entries()[0]['id'].'/show');
 
     $this->assertPageContains('Moved to the trash');
     $this->assertPageNotContains("/posts/{$id}/edit");

@@ -270,7 +270,7 @@ final class RecordingTest extends AdminWebTestCase
     self::assertSame(302, $this->post("/posts/{$id}/delete"));
 
     self::assertSame([], $this->entries());
-    $this->page('/activity');
+    $this->page('/log/activity');
   }
 
   public function testTheExcludedModule(): void

@@ -1,7 +1,10 @@
 # Translations of activity-bundle in the admin (domain austral).
 pages:
   names:
-    activity:
+    log:
+      singular:                                 Log
+      plural:                                   Logs
+    logActivity:
       singular:                                 Activity
       plural:                                   Activity log
 

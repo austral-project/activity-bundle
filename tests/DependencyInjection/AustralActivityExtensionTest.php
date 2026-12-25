@@ -143,7 +143,7 @@ final class AustralActivityExtensionTest extends TestCase
     new AustralActivityExtension()->prepend($container);
 
     self::assertSame([['orm' => ['resolve_target_entities' => [ActivityInterface::class => Activity::class]]]], $container->getExtensionConfig('doctrine'));
-    $module = $container->getExtensionConfig('austral_admin')[0]['modules']['activity'];
+    $module = $container->getExtensionConfig('austral_admin')[0]['modules']['log']['children']['activity'];
     self::assertSame(ActivityAdmin::class, $module['class']);
     self::assertSame([], array_diff(['create', 'edit', 'duplicate', 'delete', 'truncate', 'toggle', 'sort'], $module['disabledActions']), 'Read only.');
   }

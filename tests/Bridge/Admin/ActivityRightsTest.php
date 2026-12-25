@@ -21,14 +21,14 @@ use Austral\ActivityBundle\Tests\Fixtures\Content\Post;
  */
 final class ActivityRightsTest extends AdminWebTestCase
 {
-  private const array ACTIVITY = ['ROLE_ACTIVITY', 'ROLE_ACTIVITY_SHOW', 'ROLE_ACTIVITY_DOWNLOAD'];
+  private const array ACTIVITY = ['ROLE_LOG_ACTIVITY', 'ROLE_LOG_ACTIVITY_SHOW', 'ROLE_LOG_ACTIVITY_DOWNLOAD'];
 
   public function testNoLogWithoutItsRole(): void
   {
     $this->editor(['ROLE_POSTS']);
     $this->login('editor');
 
-    $this->client->request('GET', self::ADMIN.'/activity');
+    $this->client->request('GET', self::ADMIN.'/log/activity');
 
     self::assertResponseStatusCodeSame(403);
   }
@@ -39,15 +39,15 @@ final class ActivityRightsTest extends AdminWebTestCase
   public function testTheListWithoutThePages(): void
   {
     $id = $this->record(['module' => 'posts', 'label' => 'The post']);
-    $this->editor(['ROLE_ACTIVITY', 'ROLE_POSTS']);
+    $this->editor(['ROLE_LOG_ACTIVITY', 'ROLE_POSTS']);
     $this->login('editor');
 
-    $this->page('/activity');
+    $this->page('/log/activity');
     $this->assertPageContains('The post');
-    $this->assertPageNotContains("/activity/{$id}/show");
-    $this->client->request('GET', self::ADMIN."/activity/{$id}/show");
+    $this->assertPageNotContains("/log/activity/{$id}/show");
+    $this->client->request('GET', self::ADMIN."/log/activity/{$id}/show");
     self::assertResponseStatusCodeSame(403);
-    $this->client->request('GET', self::ADMIN.'/activity/export.csv');
+    $this->client->request('GET', self::ADMIN.'/log/activity/export.csv');
     self::assertResponseStatusCodeSame(403);
   }
 
@@ -102,10 +102,10 @@ final class ActivityRightsTest extends AdminWebTestCase
       'orphan' => $this->record(['action' => ActivityAction::Trash, 'objectClass' => Post::class, 'objectId' => '1', 'label' => 'Entry of orphan']),
     ];
 
-    $this->page('/activity');
+    $this->page('/log/activity');
     $list = $this->html();
     ob_start();
-    $this->client->request('GET', self::ADMIN.'/activity/export.csv');
+    $this->client->request('GET', self::ADMIN.'/log/activity/export.csv');
     ob_end_clean();
     self::assertResponseIsSuccessful();
     $export = $this->client->getInternalResponse()->getContent();
@@ -113,7 +113,7 @@ final class ActivityRightsTest extends AdminWebTestCase
     {
       self::assertSame($visible, str_contains($list, $ids[$module]), "List: {$module}");
       self::assertSame($visible, str_contains($export, "Entry of {$module}"), "Export: {$module}");
-      $this->client->request('GET', self::ADMIN."/activity/{$ids[$module]}/show");
+      $this->client->request('GET', self::ADMIN."/log/activity/{$ids[$module]}/show");
       self::assertSame($visible ? 200 : 404, $this->client->getResponse()->getStatusCode(), "Page: {$module}");
     }
   }

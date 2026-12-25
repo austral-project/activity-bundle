@@ -10,6 +10,7 @@ First version of `austral/activity-bundle`: the actions of the users of the back
 
 ### Added
 
+- The module of the activity log is a child of the module "Logs" (`log`), next to the errors of log-bundle (`/log/activity`, roles `ROLE_LOG_ACTIVITY`, `ROLE_LOG_ACTIVITY_SHOW`, `ROLE_LOG_ACTIVITY_DOWNLOAD`, translations `pages.names.logActivity`); the container `log` is declared as in log-bundle, so that it exists without it.
 - `Activity` entity (mapped superclass, without setter), its interface, its repository, its entity manager (`austral.entity_manager.activity`) and the skeleton `App\Entity\Austral\ActivityBundle\Activity` (table `austral_activity`).
 - `ActivityAction` enum: `create`, `update`, `delete`, `trash`, `restore`, `purge`, `duplicate`, `change`, `sort`, `batch`, `login`, `logout`; `ActivitySource` enum: `admin`, `other`.
 - `Record\ActivityRecorder` (`austral.activity.recorder`) and `Record\ActivityRecord`: the entries of a request are written with its response, in SQL; the actions that were not saved are left out; a failure is logged and never breaks an action.
