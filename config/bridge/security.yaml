@@ -1,0 +1,10 @@
+# Recording of the logins and the logouts of the admin, loaded only when SecurityBundle is enabled and
+# "austral_activity.enabled" is true (AustralActivityExtension).
+services:
+
+  Austral\ActivityBundle\Bridge\Security\Listener\LoginListener:
+    arguments:
+      $recorder: '@Austral\ActivityBundle\Record\ActivityRecorder'
+      $user: '@Austral\ActivityBundle\Record\ActivityUser'
+    tags:
+      - { name: kernel.event_subscriber }

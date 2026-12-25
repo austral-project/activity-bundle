@@ -1,0 +1,36 @@
+# Services of the bridge with admin-bundle, loaded only when AustralAdminBundle is enabled (AustralActivityExtension).
+# The recording of the actions is in admin_recording.yaml.
+services:
+
+  Austral\ActivityBundle\Bridge\Admin\ObjectUrlFinder:
+    arguments:
+      $registry: '@austral.admin.module_registry'
+      $factory: '@austral.admin.module_factory'
+      $query: '@Austral\AdminBundle\Page\EntityQuery'
+      $urls: '@austral.admin.url_generator'
+
+  Austral\ActivityBundle\Bridge\Admin\ActivityAccess:
+    arguments:
+      $authorizationChecker: '@security.authorization_checker'
+      $modules: '@austral.admin.module_factory'
+      $moduleAccess: '@Austral\AdminBundle\Security\ModuleAccess'
+      $objectAccess: '@Austral\AdminBundle\Security\ObjectAccess'
+
+  Austral\ActivityBundle\Bridge\Admin\ActivityAdmin:
+    arguments:
+      $registry: '@austral.admin.module_registry'
+      $urls: '@austral.admin.url_generator'
+      $objectUrls: '@Austral\ActivityBundle\Bridge\Admin\ObjectUrlFinder'
+      $access: '@Austral\ActivityBundle\Bridge\Admin\ActivityAccess'
+    tags:
+      - { name: austral.admin }
+
+  Austral\ActivityBundle\Bridge\Admin\Listener\ConfigurationCheckListener:
+    arguments:
+      $activities: '@Austral\ActivityBundle\EntityManager\ActivityEntityManager'
+      $registry: '@austral.admin.module_registry'
+      $recordingEnabled: '%austral_activity.enabled%'
+      $purgeAfterDays: '%austral_activity.purge.after_days%'
+      $excludedModules: '%austral_activity.modules.exclude%'
+    tags:
+      - { name: kernel.event_listener, event: 'austral.admin.configuration_check' }

@@ -1,0 +1,41 @@
+# Services of the recording, loaded only when "austral_activity.enabled" is true (AustralActivityExtension).
+services:
+
+  Austral\ActivityBundle\EventSubscriber\RequestSubscriber:
+    arguments:
+      $recorder: '@Austral\ActivityBundle\Record\ActivityRecorder'
+    tags:
+      - { name: kernel.event_subscriber }
+
+##### Changes of the objects
+  Austral\ActivityBundle\Change\SensitiveFields:
+    arguments:
+      $fields: '%austral_activity.changes.ignored_fields%'
+
+  Austral\ActivityBundle\Change\ObjectDescriber:
+    arguments:
+      $doctrine: '@doctrine'
+
+  Austral\ActivityBundle\Change\ValueNormalizer:
+    arguments:
+      $sensitive: '@Austral\ActivityBundle\Change\SensitiveFields'
+      $objects: '@Austral\ActivityBundle\Change\ObjectDescriber'
+      $maxLength: '%austral_activity.changes.max_length%'
+
+  Austral\ActivityBundle\Change\CollectionReader:
+    arguments:
+      $values: '@Austral\ActivityBundle\Change\ValueNormalizer'
+      $sensitive: '@Austral\ActivityBundle\Change\SensitiveFields'
+
+  # onFlush after the other listeners (entities added by them), postFlush before them (a listener that flushes again
+  # clears the change sets)
+  Austral\ActivityBundle\Change\ChangeTracker:
+    arguments:
+      $values: '@Austral\ActivityBundle\Change\ValueNormalizer'
+      $sensitive: '@Austral\ActivityBundle\Change\SensitiveFields'
+      $reader: '@Austral\ActivityBundle\Change\CollectionReader'
+      $logger: '@?logger'
+    tags:
+      - { name: doctrine.event_listener, event: onFlush, priority: -1024 }
+      - { name: doctrine.event_listener, event: postFlush, priority: 1024 }
+      - { name: kernel.reset, method: reset }

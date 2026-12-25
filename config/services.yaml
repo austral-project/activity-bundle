@@ -1,0 +1,58 @@
+services:
+
+##### Entity manager
+  Austral\ActivityBundle\EntityManager\ActivityEntityManager:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $eventDispatcher: '@event_dispatcher'
+      $class: '%austral.entity.activity.class%'
+
+  austral.entity_manager.activity:
+    alias: Austral\ActivityBundle\EntityManager\ActivityEntityManager
+    public: true
+
+##### Recorder (does nothing when austral_activity.enabled is false)
+  Austral\ActivityBundle\Record\ActivityWriter:
+    arguments:
+      $doctrine: '@doctrine'
+      $activityClass: '%austral.entity.activity.class%'
+
+  Austral\ActivityBundle\Record\ActivityUser:
+    arguments:
+      $tokenStorage: '@?security.token_storage'
+
+  Austral\ActivityBundle\Record\ActivityRecorder:
+    arguments:
+      $writer: '@Austral\ActivityBundle\Record\ActivityWriter'
+      $user: '@Austral\ActivityBundle\Record\ActivityUser'
+      $enabled: '%austral_activity.enabled%'
+      $actions: '%austral_activity.actions%'
+      $excludedModules: '%austral_activity.modules.exclude%'
+      $requestStack: '@?request_stack'
+      $logger: '@?logger'
+      $clock: '@?clock'
+    tags:
+      - { name: kernel.reset, method: reset }
+
+  austral.activity.recorder:
+    alias: Austral\ActivityBundle\Record\ActivityRecorder
+    public: true
+
+##### Purge
+  Austral\ActivityBundle\Purge\ActivityPurger:
+    arguments:
+      $doctrine: '@doctrine'
+      $dispatcher: '@event_dispatcher'
+      $activityClass: '%austral.entity.activity.class%'
+      $clock: '@?clock'
+
+  austral.activity.purger:
+    alias: Austral\ActivityBundle\Purge\ActivityPurger
+    public: true
+
+  Austral\ActivityBundle\Command\PurgeCommand:
+    arguments:
+      $purger: '@Austral\ActivityBundle\Purge\ActivityPurger'
+      $afterDays: '%austral_activity.purge.after_days%'
+    tags:
+      - { name: console.command, command: 'austral:activity:purge' }

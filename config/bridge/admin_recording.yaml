@@ -1,0 +1,14 @@
+# Recording of the actions of admin-bundle, loaded only when AustralAdminBundle is enabled and "austral_activity.enabled"
+# is true (AustralActivityExtension).
+services:
+
+  Austral\ActivityBundle\Bridge\Admin\Listener\ActivityListener:
+    arguments:
+      $recorder: '@Austral\ActivityBundle\Record\ActivityRecorder'
+      $changes: '@Austral\ActivityBundle\Change\ChangeTracker'
+      $objects: '@Austral\ActivityBundle\Change\ObjectDescriber'
+      $changesEnabled: '%austral_activity.changes.enabled%'
+      $logger: '@?logger'
+    tags:
+      - { name: kernel.event_subscriber }
+      - { name: kernel.reset, method: reset }

@@ -1,0 +1,30 @@
+# Module of activity-bundle in admin-bundle, added before the configuration of the application
+# (AustralActivityExtension::prepend(), only when admin-bundle is enabled). The application changes or disables it in
+# config/packages/austral_admin.yaml:
+#
+#   austral_admin:
+#     modules:
+#       activity: { enabled: false }
+#
+# Read only. A user reads the entries of the modules that he can list and where the rights by object hide nothing from him
+# (ActivityAccess). Roles: ROLE_ACTIVITY (list), ROLE_ACTIVITY_SHOW (page of an entry, with the values before and after: they
+# can hold personal data), ROLE_ACTIVITY_DOWNLOAD (export, without the values).
+austral_admin:
+  modules:
+    activity:
+      name:                       Activity
+      picto:                      austral-picto/clock
+      pictoTile:                  warning
+      route:                      activity
+      class:                      Austral\ActivityBundle\Bridge\Admin\ActivityAdmin
+      entity_manager:             austral.entity_manager.activity
+      translate:                  female_v
+      navigation:
+        position:                 2010
+      # The rights of the entries are those of their modules (ActivityAccess), and nothing is changed here
+      objectRights:               false
+      batchActions:               false
+      downloadFormats:            [ csv, json ]
+      extendActions:
+        show:                     show
+      disabledActions:            [ create, edit, duplicate, delete, truncate, toggle, sort ]

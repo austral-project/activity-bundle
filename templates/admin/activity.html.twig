@@ -1,0 +1,89 @@
+{#
+ # This file is part of the Austral Activity Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Page of an entry of the activity log in the admin (action "show" of the module activity). Variables: module, activity,
+ # module_label (translation key of the name of the module, or its path), object_url (form of the object, null when the
+ # user cannot open it) and list_url.
+ #
+ # As the page of an error of log-bundle: the headband holds the title and the link back to the list; the main column
+ # holds one card by field changed (values before and after); the details of the entry are in a column on the right of the
+ # page (.austral-admin-aside), after the main block of the layout (block body).
+ # Override it in templates/bundles/AustralActivityBundle/admin/activity.html.twig.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+{%- set action_label = ('activity.action.' ~ activity.action.value)|trans -%}
+{%- set heading = activity.label ?? (module_label ? module_label|trans : action_label) -%}
+
+{%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
+
+{%- block body -%}
+  {{- parent() -}}
+  {#- The details of the entry: the column on the right -#}
+  <aside class="austral-admin-aside austral-activity-aside">
+    <dl class="austral-admin-details">
+      <dt>{{ 'activity.fields.action'|trans }}</dt><dd>{{ action_label }}</dd>
+      <dt>{{ 'activity.fields.createdAt'|trans }}</dt><dd>{{ activity.createdAt|date('Y-m-d H:i:s') }}</dd>
+      <dt>{{ 'activity.fields.userName'|trans }}</dt><dd>{{ activity.userName ?? 'activity.show.no_user'|trans }}</dd>
+      <dt>{{ 'activity.fields.source'|trans }}</dt><dd>{{ ('activity.source.' ~ activity.source.value)|trans }}</dd>
+      {%- if module_label -%}
+        <dt>{{ 'activity.fields.module'|trans }}</dt><dd>{{ module_label|trans }}</dd>
+      {%- endif -%}
+      {%- if activity.label -%}
+        <dt>{{ 'activity.fields.label'|trans }}</dt><dd>{{ activity.label }}</dd>
+      {%- endif -%}
+      {%- if activity.objectClass -%}
+        <dt>{{ 'activity.fields.objectClass'|trans }}</dt><dd><code class="austral-admin-code">{{ activity.objectClass }}</code></dd>
+      {%- endif -%}
+      {%- if activity.objectId -%}
+        <dt>{{ 'activity.fields.objectId'|trans }}</dt><dd><code class="austral-admin-code">{{ activity.objectId }}</code></dd>
+      {%- endif -%}
+    </dl>
+  </aside>
+{%- endblock -%}
+
+{%- block content -%}
+  <article class="austral-activity">
+    {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+    <twig:Austral:Headband title="{{ heading }}" subTitle="{{ action_label ~ (activity.userName ? ' · ' ~ activity.userName : '') }}" backUrl="{{ list_url }}">
+      <twig:block name="actions">
+        {%- if object_url -%}
+          <twig:Austral:Button href="{{ object_url }}" entitled="{{ 'activity.actions.open'|trans({}, 'austral') }}" title="{{ 'activity.actions.open'|trans({}, 'austral') }}" theme="outline" size="sm" class="austral-activity-open">
+            <twig:block name="picto"><twig:Austral:Picto name="austral-picto/edit"/></twig:block>
+          </twig:Austral:Button>
+        {%- endif -%}
+      </twig:block>
+    </twig:Austral:Headband>
+
+    <div class="section-theme-secondary">
+      <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'activity.changes.title'|trans({'%count%': activity.changes|length}, 'austral')|e }}"/>
+      {%- for field, change in activity.changes -%}
+        {%- set change_id = 'austral-activity-change-' ~ loop.index -%}
+        <section class="austral-admin-card austral-activity-change" aria-labelledby="{{ change_id }}" data-field="{{ field }}">
+          <header class="austral-admin-card-header">
+            <h3 class="austral-admin-card-title" id="{{ change_id }}">{{ field }}</h3>
+          </header>
+          <dl class="austral-admin-details">
+            {%- for side in ['before', 'after'] -%}
+              {%- set value = change[side] ?? null -%}
+              <dt>{{ ('activity.changes.' ~ side)|trans }}</dt>
+              <dd data-side="{{ side }}">
+                {%- if value is null -%}
+                  {{ 'activity.changes.empty'|trans }}
+                {%- elseif value is same as(true) or value is same as(false) -%}
+                  {{ (value ? 'activity.changes.yes' : 'activity.changes.no')|trans }}
+                {%- elseif value is iterable -%}
+                  {{ value|join(', ') }}
+                {%- else -%}
+                  {{ value }}
+                {%- endif -%}
+              </dd>
+            {%- endfor -%}
+          </dl>
+        </section>
+      {%- endfor -%}
+    </div>
+  </article>
+{%- endblock -%}

@@ -1,0 +1,9 @@
+# Recording of trash-bundle, loaded only when AustralTrashBundle is enabled and "austral_activity.enabled" is true
+# (AustralActivityExtension).
+services:
+
+  Austral\ActivityBundle\Bridge\Trash\Listener\TrashActivityListener:
+    arguments:
+      $recorder: '@Austral\ActivityBundle\Record\ActivityRecorder'
+    tags:
+      - { name: kernel.event_subscriber }

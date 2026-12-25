@@ -1,0 +1,68 @@
+# Translations of activity-bundle in the admin (domain austral).
+pages:
+  names:
+    activity:
+      singular:                                 Activity
+      plural:                                   Activity log
+
+activity:
+  actions:
+    show:                                       Show
+    open:                                       Open the element
+  action:
+    create:                                     Creation
+    update:                                     Modification
+    delete:                                     Deletion
+    trash:                                      Moved to the trash
+    restore:                                    Restored
+    purge:                                      Permanently deleted
+    duplicate:                                  Duplication
+    change:                                     Change from the list
+    sort:                                       New order
+    batch:                                      Batch action
+    login:                                      Login
+    logout:                                     Logout
+  source:
+    admin:                                      Administration
+    other:                                      Other (API, command...)
+  fields:
+    search:                                     Search
+    action:                                     Action
+    module:                                     Module
+    label:                                      Element
+    userName:                                   User
+    source:                                     Source
+    createdAt:                                  Date
+    objectClass:                                Class
+    objectId:                                   Id
+  changes:
+    title:                                      '{0} No value recorded|{1} One value|]1,Inf[ %count% values'
+    before:                                     Before
+    after:                                      After
+    empty:                                      Empty
+    'yes':                                      'Yes'
+    'no':                                       'No'
+  show:
+    no_user:                                    No user
+  configuration:
+    enabled:
+      entitled:                                 Recording of the actions
+      description:                              'The actions of the users are recorded ("austral_activity.enabled").'
+    purge:
+      entitled:                                 Purge of the activity log
+      description:                              'Days the entries are kept by the command austral:activity:purge ("austral_activity.purge.after_days"); 0: they are kept for ever, with their personal data.'
+    modules:
+      entitled:                                 Unknown modules
+      description:                              These paths of "austral_activity.modules.exclude" are not modules of the admin.
+    table:
+      entitled:                                 Table of the activity log
+      description:                              'The table austral_activity cannot be read: create it with the migrations.'
+    count:
+      entitled:                                 Entries of the activity log
+      description:                              The actions recorded and not purged yet.
+
+configuration:
+  descriptions:
+    activity:                                   The recording of the actions of the users.
+  categories:
+    activity:                                   Activity log
