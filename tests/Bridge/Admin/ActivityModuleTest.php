@@ -111,12 +111,12 @@ final class ActivityModuleTest extends AdminWebTestCase
     }
   }
 
-  public function testTheLogIsReadOnly(): void
+  public function testTheEntriesAreNotChanged(): void
   {
     $id = $this->record();
     $this->login('root');
 
-    foreach (["/log/activity/{$id}/delete", '/log/activity/delete-all', '/log/activity/batch', "/log/activity/{$id}/edit", '/log/activity/new', "/log/activity/{$id}/duplicate"] as $url)
+    foreach (['/log/activity/batch', "/log/activity/{$id}/edit", '/log/activity/new', "/log/activity/{$id}/duplicate"] as $url)
     {
       self::assertContains($this->post($url, ['action' => 'delete', 'ids' => [$id]]), [403, 404, 405], $url);
     }

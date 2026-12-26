@@ -92,7 +92,16 @@ final class ActivityRecorder implements ResetInterface
    */
   public function accepts(ActivityAction $action, ?string $module = null): bool
   {
-    if (!$this->enabled || !\in_array($action->value, $this->actions, true))
+    if (!$this->enabled)
+    {
+      return false;
+    }
+    if (ActivityAction::Clear === $action)
+    {
+      // Neither the actions nor the excluded modules: the log must not be emptied without a trace
+      return true;
+    }
+    if (!\in_array($action->value, $this->actions, true))
     {
       return false;
     }

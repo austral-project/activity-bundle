@@ -15,6 +15,7 @@ namespace Austral\ActivityBundle\Bridge\Admin\Listener;
 
 use Austral\ActivityBundle\Change\ChangeTracker;
 use Austral\ActivityBundle\Change\ObjectDescriber;
+use Austral\ActivityBundle\Entity\Interfaces\ActivityInterface;
 use Austral\ActivityBundle\Enum\ActivityAction;
 use Austral\ActivityBundle\Record\ActivityRecord;
 use Austral\ActivityBundle\Record\ActivityRecorder;
@@ -40,6 +41,9 @@ use Symfony\Contracts\Service\ResetInterface;
  *   - BATCH: the actions added by an application or a bundle, one entry by object, with the name of the action and its
  *     value. Those of the admin (delete, change of a value) already have their entries.
  *
+ * The deletion of entries of the activity log itself is one entry by request (action "clear"), with their number and their
+ * period: the log is not emptied without a trace.
+ *
  * The objects of the trash are left to the Bridge/Trash. An error here never breaks the action: it is logged.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -57,6 +61,13 @@ final class ActivityListener implements EventSubscriberInterface, ResetInterface
    * @var \WeakMap<object, array{class: string, id: ?string, label: ?string}>
    */
   private \WeakMap $deleted;
+
+  /**
+   * The entries of the activity log deleted by the request: their number, the first and the last date.
+   *
+   * @var array{count: int, from: \DateTimeInterface, to: \DateTimeInterface}|null
+   */
+  private ?array $cleared = null;
 
   /**
    * ActivityListener constructor
@@ -138,6 +149,10 @@ final class ActivityListener implements EventSubscriberInterface, ResetInterface
    */
   public function onDeleteBefore(ObjectAdminEvent $event): void
   {
+    if ($event->getObject() instanceof ActivityInterface)
+    {
+      return;
+    }
     $this->guard(function () use ($event): void {
       $this->deleted[$event->getObject()] = $this->objects->describe($event->getObject());
     });
@@ -155,6 +170,12 @@ final class ActivityListener implements EventSubscriberInterface, ResetInterface
     $object = $event->getObject();
     if ($object instanceof TrashItemInterface)
     {
+      return;
+    }
+    if ($object instanceof ActivityInterface)
+    {
+      $this->clear($event->getModule()->getPath(), $object);
+
       return;
     }
     $this->guard(function () use ($event, $object): void {
@@ -256,6 +277,41 @@ final class ActivityListener implements EventSubscriberInterface, ResetInterface
   public function reset(): void
   {
     $this->deleted = new \WeakMap();
+    $this->cleared = null;
+  }
+
+  /**
+   * clear
+   * An entry of the activity log was deleted: the first one of the request announces the entry "clear", written with the
+   * response, once they are all counted. After an error, it has those already deleted.
+   *
+   * @param string            $module
+   * @param ActivityInterface $activity
+   *
+   * @return void
+   */
+  private function clear(string $module, ActivityInterface $activity): void
+  {
+    $date = $activity->getCreatedAt();
+    if (null !== $this->cleared)
+    {
+      $this->cleared = ['count' => $this->cleared['count'] + 1, 'from' => min($this->cleared['from'], $date), 'to' => max($this->cleared['to'], $date)];
+
+      return;
+    }
+    $this->cleared = ['count' => 1, 'from' => $date, 'to' => $date];
+    $this->recorder->recordLater(function () use ($module): ?ActivityRecord {
+      $cleared = $this->cleared;
+      $this->cleared = null;
+      if (null === $cleared)
+      {
+        return null;
+      }
+      $period = array_unique([$cleared['from']->format('Y-m-d H:i'), $cleared['to']->format('Y-m-d H:i')]);
+
+      // No object: every user of the module reads this entry. The label is not a sentence, it is saved without language
+      return new ActivityRecord(ActivityAction::Clear, $module, label: \sprintf('%d (%s)', $cleared['count'], implode(' - ', $period)));
+    }, static fn (): bool => true);
   }
 
   /**

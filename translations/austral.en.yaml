@@ -25,6 +25,9 @@ activity:
     batch:                                      Batch action
     login:                                      Login
     logout:                                     Logout
+    clear:                                      Log entries deleted
+  refused:
+    clear:                                      This entry is the trace of a deletion in the log. It cannot be deleted here, only the purge deletes it.
   source:
     admin:                                      Administration
     other:                                      Other (API, command...)

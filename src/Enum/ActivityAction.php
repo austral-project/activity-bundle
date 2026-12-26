@@ -39,6 +39,11 @@ enum ActivityAction: string
   case Logout = 'logout';
 
   /**
+   * Entries of the activity log deleted by a user, always recorded.
+   */
+  case Clear = 'clear';
+
+  /**
    * values
    *
    * @return list<string>

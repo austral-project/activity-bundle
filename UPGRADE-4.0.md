@@ -19,5 +19,5 @@
 2. Create the entity `App\Entity\Austral\ActivityBundle\Activity` from the skeleton of `src/Skeleton/Entity/`.
 3. Create the table: `doctrine:migrations:diff`, then `doctrine:migrations:migrate`.
 4. Choose what is recorded and for how long in `config/packages/austral_activity.yaml`, and tell the users of the back office (see the README, "Personal data").
-5. Give the roles `ROLE_LOG_ACTIVITY`, `ROLE_LOG_ACTIVITY_SHOW` and `ROLE_LOG_ACTIVITY_DOWNLOAD` to the users who may see the actions of the others (`austral:admin:roles` creates them).
+5. Give the roles `ROLE_LOG_ACTIVITY`, `ROLE_LOG_ACTIVITY_SHOW` and `ROLE_LOG_ACTIVITY_DOWNLOAD` to the users who may see the actions of the others (`austral:admin:roles` creates them). Give `ROLE_LOG_ACTIVITY_DELETE` and `ROLE_LOG_ACTIVITY_TRUNCATE` only to those who may erase entries.
 6. Run `austral:activity:purge` every day.

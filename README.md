@@ -6,7 +6,7 @@
 [![Symfony](https://img.shields.io/badge/symfony-7.4-black)](https://symfony.com/releases/7.4)
 [![License](https://img.shields.io/github/license/austral-project/activity-bundle)](LICENSE)
 
-The actions of the users of the back office, recorded in the database: who did what, on which object, when, with the values before and after. The back office shows them in a read-only list.
+The actions of the users of the back office, recorded in the database: who did what, on which object, when, with the values before and after. The back office shows them in a list.
 
 > This bundle is part of [Austral](https://github.com/austral-project), a modular back office and CMS for Symfony.
 
@@ -48,7 +48,7 @@ All the keys are optional:
 # config/packages/austral_activity.yaml
 austral_activity:
   enabled: true              # false: nothing is recorded, the entries already there can still be read
-  actions: [ create, update, delete, trash, restore, purge, duplicate, change, sort, batch, login, logout ]   # the default
+  actions: [ create, update, delete, trash, restore, purge, duplicate, change, sort, batch, login, logout, clear ]   # the default
   changes:
     enabled: true            # false: the actions without the values before and after
     ignored_fields: []       # words of the names of other fields to mask, e.g. [phone, address]
@@ -79,8 +79,11 @@ when@test:
 | `sort` | the order of a list is changed, one entry with the positions |
 | `batch` | an action of the application on a selection, one entry by object with the name of the action |
 | `login`, `logout` | in the firewall `austral_admin` only; with the two-factor authentication, after the code |
+| `clear` | entries of the activity log are deleted in the admin: one entry by request, with their number and their period |
 
 Each entry has the action, the module, the class, the id and the label of the object, the id and the name of the user, the source and the date. The source is `admin` for a page of the back office, `other` for the rest: MCP server, command, code of the application. The object and the user are kept as texts: the entry stays when they are deleted.
+
+`clear` is always recorded, even when it is not in `actions` or when the module `log` is excluded: the log is not emptied without a trace. Only `enabled: false` stops it. These entries cannot be deleted in the admin, not even by a root user: only the purge deletes them.
 
 An action that was not saved is not recorded. An action already saved when an error happens is recorded.
 
@@ -109,7 +112,7 @@ An entry says what a named person did, and its values can hold the data of other
 - exclude the modules that you do not need with `modules.exclude`;
 - choose a duration with `purge.after_days`, and run the purge every day. Without the command, the entries are kept for ever.
 
-The IP address is not recorded. The deletion of a user or of an object does not delete its entries: they stay until the purge.
+The IP address is not recorded. The deletion of a user or of an object does not delete its entries: they stay until the purge, or until a user deletes them in the admin.
 
 ### Purge
 
@@ -155,11 +158,12 @@ $recorder->record(new ActivityRecord(ActivityAction::Update, label: 'Import of t
 
 ## Administration
 
-With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), the module **Activity log** (`activity`) is added to the back office (`src/Bridge/Admin/`). It is read only:
+With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), the module **Activity log** (`log/activity`) is added to the back office (`src/Bridge/Admin/`). Its entries cannot be created nor changed:
 
 - the list of the entries, the last one first: date, action, element, module, user; filters on the action, the module, the user, the source and the date, search in the name and the id of the element;
 - the page of an entry (action `show`): its details, the values before and after, a link to the object when the user can edit it;
 - export CSV and JSON, without the values before and after;
+- delete an entry, or all of them: only those that the user reads. An entry `clear` keeps who did it, when, how many entries and their period, and cannot be deleted in its turn;
 - the checks of the configuration page: recording enabled, purge, excluded modules, table, number of entries.
 
 | Action | Role |
@@ -167,8 +171,10 @@ With [austral/admin-bundle](https://github.com/austral-project/admin-bundle), th
 | list | `ROLE_LOG_ACTIVITY` |
 | page of an entry, with the values | `ROLE_LOG_ACTIVITY_SHOW` |
 | export | `ROLE_LOG_ACTIVITY_DOWNLOAD` |
+| delete an entry | `ROLE_LOG_ACTIVITY_DELETE` |
+| delete all the entries | `ROLE_LOG_ACTIVITY_TRUNCATE` |
 
-`php bin/console austral:admin:roles` creates these roles. Give them only to the users who may see the actions of the others. Then each user reads:
+`php bin/console austral:admin:roles` creates these roles. Give them only to the users who may see the actions of the others, and the last two only to those who may erase them. Then each user reads:
 
 | Entries | Read by |
 |---|---|

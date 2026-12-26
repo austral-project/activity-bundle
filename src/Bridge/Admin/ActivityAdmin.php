@@ -18,11 +18,13 @@ use Austral\ActivityBundle\Enum\ActivityAction;
 use Austral\ActivityBundle\Enum\ActivitySource;
 use Austral\AdminBundle\Admin\Admin;
 use Austral\AdminBundle\Event\AdminEvents;
+use Austral\AdminBundle\Event\DeleteAdminEvent;
 use Austral\AdminBundle\Event\ExportAdminEvent;
 use Austral\AdminBundle\Event\FilterAdminEvent;
 use Austral\AdminBundle\Event\ListAdminEvent;
 use Austral\AdminBundle\Event\PageAdminEvent;
 use Austral\AdminBundle\Event\QueryAdminEvent;
+use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
@@ -34,20 +36,25 @@ use Austral\FilterBundle\Filter\SearchFilter;
 use Austral\ListBundle\Column\ChoicesColumn;
 use Austral\ListBundle\Column\DateColumn;
 use Austral\ListBundle\Column\ValueColumn;
+use Austral\ListBundle\Mapper\ListMapper;
 
 /**
  * Austral Activity Admin.
  *
- * Module activity of admin-bundle, read only: the list of the entries (filters on the action, the module, the user, the
+ * Module log/activity of admin-bundle: the list of the entries (filters on the action, the module, the user, the
  * source and the period, search in the label and the id of the object), and the page of an entry with the values before
  * and after (action "show").
  *
+ * The entries cannot be created nor changed. They can be deleted, one by one or all of them, with the roles of these
+ * actions; ActivityListener then records an entry "clear". The entries "clear" cannot be deleted here, not even by a root
+ * user: only the purge deletes them.
+ *
  * The rights: a user reads the actions of every user, but only on the modules that he can list and where the rights by
  * object hide nothing from him (ActivityAccess); a root user reads everything. The restriction is in the query: it applies
- * to the list, to the export and to the page of an entry (404). An entry without module is read by every user of this
- * module when it is about no object (login, logout, free entry of the application), else by a root user only. The values
- * before and after, which can hold personal data, need the role of the action "show" as well; the list and the export
- * never hold them.
+ * to the list, to the export, to the page of an entry (404) and to the deletions. An entry without module is read by
+ * every user of this module when it is about no object (login, logout, free entry of the application), else by a root
+ * user only. The values before and after, which can hold personal data, need the role of the action "show" as well; the
+ * list and the export never hold them.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -76,7 +83,10 @@ final class ActivityAdmin extends Admin
    */
   public function getEvents(): array
   {
-    return [AdminEvents::EXPORT_CONFIGURE => 'configureExport'];
+    return [
+      AdminEvents::EXPORT_CONFIGURE => 'configureExport',
+      AdminEvents::DELETE => 'refuseTrace',
+    ];
   }
 
   /**
@@ -91,6 +101,11 @@ final class ActivityAdmin extends Admin
     {
       // The ids are UUID v7: the order of the entries of a same second
       $builder->orderBy("{$root}.createdAt", 'DESC')->addOrderBy("{$root}.id", 'DESC');
+    }
+    if ($event->is(QueryAdminEvent::CONTEXT_TRUNCATE))
+    {
+      // "Delete all" leaves the traces of the deletions
+      $builder->andWhere("{$root}.action != :austral_activity_clear")->setParameter('austral_activity_clear', ActivityAction::Clear);
     }
   }
 
@@ -123,6 +138,7 @@ final class ActivityAdmin extends Admin
         'url' => $url,
       ]), -10);
     }
+    $this->protectTraces($mapper);
   }
 
   /**
@@ -134,7 +150,7 @@ final class ActivityAdmin extends Admin
     $paths = $this->access->modulePaths();
     foreach ($this->registry->all() as $path => $definition)
     {
-      if ($definition->isEntity() && $path !== $event->getModule()->getPath() && (null === $paths || \in_array($path, $paths, true)))
+      if ($definition->isEntity() && (null === $paths || \in_array($path, $paths, true)))
       {
         $modules[$this->translationKey($definition)] = $path;
       }
@@ -164,6 +180,23 @@ final class ActivityAdmin extends Admin
       ->add(new ValueColumn('objectClass', ['label' => 'activity.fields.objectClass']))
       ->add(new ValueColumn('objectId', ['label' => 'activity.fields.objectId']))
       ->add(new ValueColumn('source', ['label' => 'activity.fields.source']));
+  }
+
+  /**
+   * refuseTrace
+   * The entry "clear" left by a deletion is not deleted, whatever the action (delete, batch): the log would no longer tell
+   * how many entries were deleted. The purge deletes it with the other entries, once it is old enough.
+   *
+   * @param DeleteAdminEvent $event
+   *
+   * @return void
+   */
+  public function refuseTrace(DeleteAdminEvent $event): void
+  {
+    if ($this->isTrace($event->getObject()))
+    {
+      $event->refuse('activity.refused.clear');
+    }
   }
 
   /**
@@ -208,7 +241,7 @@ final class ActivityAdmin extends Admin
         'status' => match ($action)
         {
           ActivityAction::Create, ActivityAction::Duplicate, ActivityAction::Restore => 'success',
-          ActivityAction::Delete, ActivityAction::Purge => 'error',
+          ActivityAction::Delete, ActivityAction::Purge, ActivityAction::Clear => 'error',
           ActivityAction::Trash => 'warning',
           ActivityAction::Update, ActivityAction::Change, ActivityAction::Sort, ActivityAction::Batch => 'info',
           ActivityAction::Login, ActivityAction::Logout => 'neutral',
@@ -217,6 +250,39 @@ final class ActivityAdmin extends Admin
     }
 
     return $choices;
+  }
+
+  /**
+   * protectTraces
+   * No button "delete" on the rows of the entries "clear". The other rows keep the default one.
+   *
+   * @param ListMapper $mapper
+   *
+   * @return void
+   */
+  private function protectTraces(ListMapper $mapper): void
+  {
+    foreach ($mapper->getRowActions() as $default)
+    {
+      if (ModuleAction::DELETE === $default->getName())
+      {
+        $mapper->addRowAction(new Action(ModuleAction::DELETE, [
+          'granted' => fn (object|array|null $activity = null): bool => $default->isGranted($activity) && !$this->isTrace($activity),
+        ] + $default->getOptions()));
+      }
+    }
+  }
+
+  /**
+   * isTrace
+   *
+   * @param mixed $activity
+   *
+   * @return bool
+   */
+  private function isTrace(mixed $activity): bool
+  {
+    return $activity instanceof ActivityInterface && ActivityAction::Clear === $activity->getAction();
   }
 
   /**

@@ -25,6 +25,9 @@ activity:
     batch:                                      Action en masse
     login:                                      Connexion
     logout:                                     Déconnexion
+    clear:                                      Suppression dans le journal
+  refused:
+    clear:                                      Cette entrée garde la trace d’une suppression dans le journal. Elle ne peut pas être supprimée ici, seule la purge l’efface.
   source:
     admin:                                      Administration
     other:                                      Autre (API, commande...)
